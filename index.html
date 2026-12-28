@@ -216,7 +216,7 @@
     /* Setup Grid */
     .setup-players {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
       gap: 14px;
       margin-bottom: 20px;
     }
@@ -291,7 +291,7 @@
     }
 
     th, td {
-      padding: 12px 10px;
+      padding: 11px 10px;
       text-align: left;
       border-bottom: 1px solid var(--border);
     }
@@ -363,7 +363,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       font-weight: 700;
       text-align: left;
       position: relative;
@@ -590,8 +590,8 @@
     <section id="view-setup" class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">Tournament Setup</div>
-          <div class="subtitle">Enter the 6 players and pick their marble colors. Everything auto-saves in your browser.</div>
+          <div class="card-title">Tournament Setup (8 Players)</div>
+          <div class="subtitle">Enter the 8 players and pick their marble colors. Everything auto-saves in your browser.</div>
         </div>
       </div>
 
@@ -603,8 +603,8 @@
           <input type="number" id="total-heats" min="1" max="15" value="6" style="width: 110px;" />
         </div>
         <div class="field">
-          <label for="points-input">Points (1st to 6th)</label>
-          <input type="text" id="points-input" value="10, 7, 5, 3, 1, 0" style="width: 200px;" />
+          <label for="points-input">Points (1st to 8th)</label>
+          <input type="text" id="points-input" value="12, 9, 7, 5, 4, 3, 2, 1" style="width: 240px;" />
         </div>
         <div class="field">
           <label for="final-wins-needed">Final Wins to Crown Champ</label>
@@ -643,7 +643,7 @@
             <tbody id="standings-body"></tbody>
           </table>
           <div class="subtitle" style="margin-top: 10px; font-size: 0.78rem;">
-            Tie-breaker: Most 1st-place finishes, then 2nd-place finishes. Top 4 (<span style="color:#4ade80;">Q</span>) go to the Best-of-3 Final; 5th & 6th (<span style="color:#f87171;">WS</span>) race for the Wooden Spoon.
+            Tie-breaker: Most 1st-place finishes, then 2nd-place finishes. Top 4 (<span style="color:#4ade80;">Q</span>) go to the Best-of-3 Final; 7th & 8th (<span style="color:#f87171;">WS</span>) race for the Wooden Spoon.
           </div>
         </div>
 
@@ -652,7 +652,7 @@
           <div class="card-header">
             <div>
               <div class="card-title" id="race-entry-title">Enter Race #1 Results</div>
-              <div class="subtitle">Tap marbles in finishing order: 1st → 6th</div>
+              <div class="subtitle">Tap marbles in finishing order: 1st → 8th</div>
             </div>
           </div>
 
@@ -676,7 +676,7 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">Race History Log</div>
-          <div class="subtitle">Finish position for each heat (click delete to re-enter a heat)</div>
+          <div class="subtitle">Finish position for each heat (click × to delete and re-enter a heat)</div>
         </div>
         <div class="history-wrap" id="history-wrap"></div>
       </div>
@@ -708,7 +708,7 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <div class="card-title">🥄 Wooden Spoon Showdown (5th & 6th)</div>
+            <div class="card-title">🥄 Wooden Spoon Showdown (7th & 8th)</div>
             <div class="subtitle">Winner escapes last place; loser takes the New Year's Wooden Spoon!</div>
           </div>
         </div>
@@ -751,7 +751,8 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'marble_gp_2026_state_v1';
+    const PLAYER_COUNT = 8;
+    const STORAGE_KEY = 'marble_gp_2026_8p_state_v1';
 
     const DEFAULT_PLAYERS = [
       { id: 0, name: 'Player 1', color: '#e10600' },
@@ -759,14 +760,16 @@
       { id: 2, name: 'Player 3', color: '#16a34a' },
       { id: 3, name: 'Player 4', color: '#facc15' },
       { id: 4, name: 'Player 5', color: '#a855f7' },
-      { id: 5, name: 'Player 6', color: '#f97316' }
+      { id: 5, name: 'Player 6', color: '#f97316' },
+      { id: 6, name: 'Player 7', color: '#06b6d4' },
+      { id: 7, name: 'Player 8', color: '#ec4899' }
     ];
 
     let state = {
       started: false,
       players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
       totalHeats: 6,
-      points: [10, 7, 5, 3, 1, 0],
+      points: [12, 9, 7, 5, 4, 3, 2, 1],
       finalWinsNeeded: 2,
       races: [],          // Array of arrays of player IDs in finishing order
       finalHeats: [],     // Array of winner player IDs
@@ -798,7 +801,7 @@
         started: false,
         players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
         totalHeats: 6,
-        points: [10, 7, 5, 3, 1, 0],
+        points: [12, 9, 7, 5, 4, 3, 2, 1],
         finalWinsNeeded: 2,
         races: [],
         finalHeats: [],
@@ -817,7 +820,6 @@
     }
 
     function startGrandPrix() {
-      // Read player setup
       state.players.forEach((p, idx) => {
         const nameEl = document.getElementById(`setup-name-${idx}`);
         const colorEl = document.getElementById(`setup-color-${idx}`);
@@ -835,7 +837,7 @@
         .split(',')
         .map(s => parseInt(s.trim(), 10))
         .filter(n => !isNaN(n));
-      if (ptsRaw.length === 6) state.points = ptsRaw;
+      if (ptsRaw.length === PLAYER_COUNT) state.points = ptsRaw;
 
       state.started = true;
       state.currentView = 'group';
@@ -889,7 +891,7 @@
 
     // Group race picker
     function pickMarble(pid) {
-      if (currentPick.includes(pid) || currentPick.length >= 6) return;
+      if (currentPick.includes(pid) || currentPick.length >= PLAYER_COUNT) return;
       currentPick.push(pid);
       renderGroupEntry();
     }
@@ -905,7 +907,7 @@
     }
 
     function saveGroupRace() {
-      if (currentPick.length !== 6) return;
+      if (currentPick.length !== PLAYER_COUNT) return;
       state.races.push([...currentPick]);
       currentPick = [];
       saveState();
@@ -987,11 +989,13 @@
       const tbody = document.getElementById('standings-body');
       tbody.innerHTML = standings.map((p, idx) => {
         const pos = idx + 1;
-        const rowClass = pos <= 4 ? 'qualify-row' : 'spoon-row';
+        const rowClass = pos <= 4 ? 'qualify-row' : pos >= 7 ? 'spoon-row' : '';
         const rankClass = pos <= 3 ? `rank-${pos}` : '';
         const tag = pos <= 4
           ? '<span class="badge-tag tag-q">Q</span>'
-          : '<span class="badge-tag tag-s">WS</span>';
+          : pos >= 7
+            ? '<span class="badge-tag tag-s">WS</span>'
+            : '';
         return `
           <tr class="${rowClass}">
             <td><span class="rank-pill ${rankClass}">${pos}</span></td>
@@ -1048,7 +1052,7 @@
         `;
       }).join('');
 
-      document.getElementById('btn-save-race').disabled = currentPick.length !== 6;
+      document.getElementById('btn-save-race').disabled = currentPick.length !== PLAYER_COUNT;
     }
 
     function renderHistory() {
@@ -1080,7 +1084,7 @@
     function renderFinals() {
       const standings = computeStandings();
       const top4 = standings.slice(0, 4);
-      const bottom2 = standings.slice(4, 6);
+      const bottom2 = standings.slice(6, 8);
 
       document.getElementById('final-rule-subtitle').textContent =
         `First to ${state.finalWinsNeeded} heat win${state.finalWinsNeeded > 1 ? 's' : ''} is crowned New Year's Champion!`;
