@@ -310,6 +310,7 @@
     }
 
     tr.qualify-row { background: rgba(34, 197, 94, 0.06); }
+    tr.tie-row { background: rgba(245, 185, 66, 0.1); }
 
     .rank-pill {
       display: inline-flex;
@@ -349,6 +350,7 @@
       margin-left: 6px;
     }
     .tag-q { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .tag-tie { background: rgba(245, 185, 66, 0.22); color: var(--gold); }
 
     /* Quick Finish Entry */
     .picker-grid {
@@ -427,6 +429,13 @@
       border-radius: 12px;
       padding: 18px;
       text-align: center;
+    }
+
+    .runoff-banner {
+      background: rgba(245, 185, 66, 0.12);
+      border: 2px solid var(--gold);
+      border-radius: 12px;
+      padding: 16px;
     }
 
     /* History Grid */
@@ -647,7 +656,7 @@
               <div class="card-title">Live Standings</div>
               <div class="subtitle" id="heats-progress">0 of 4 rounds completed</div>
             </div>
-            <button class="btn-primary btn-sm" onclick="switchView('finals')">
+            <button class="btn-primary btn-sm" id="btn-go-final" onclick="switchView('finals')">
               Go to Final →
             </button>
           </div>
@@ -664,7 +673,7 @@
             <tbody id="standings-body"></tbody>
           </table>
           <div class="subtitle" style="margin-top: 10px; font-size: 0.78rem;">
-            Tie-breaker: Most 1st-place finishes, then 2nd-place finishes. Top 2 (<span style="color:#4ade80;">Q</span>) advance to the First-to-2 Final.
+            Tie-breaker: Most 1st-place finishes, then 2nd-place finishes, then Podiums. Any remaining tie at the Top-2 cutoff triggers a <strong>Sudden-Death 1-Race Runoff</strong>.
           </div>
         </div>
 
@@ -693,10 +702,30 @@
             </div>
           </div>
 
+          <!-- SUDDEN-DEATH RUNOFF BOX -->
+          <div id="runoff-box" class="runoff-banner hidden">
+            <div style="font-size:1.15rem; font-weight:900; color:var(--gold); margin-bottom:4px;">⚡ Sudden-Death 1-Race Runoff!</div>
+            <div class="subtitle" id="runoff-desc" style="margin-bottom:12px;"></div>
+            <div class="current-finish-list" id="runoff-finish-list">
+              <span class="subtitle">Tap the tied marbles in finishing order…</span>
+            </div>
+            <div class="picker-grid" id="runoff-picker-grid"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+              <button class="btn-secondary btn-sm" onclick="undoRunoffPick()">↩ Undo</button>
+              <button class="btn-secondary btn-sm" onclick="clearRunoffPick()">Clear</button>
+              <button class="btn-primary" style="margin-left:auto;" id="btn-save-runoff" onclick="saveRunoff()" disabled>
+                Save Runoff
+              </button>
+            </div>
+          </div>
+
           <div id="tournament-complete-box" class="complete-banner hidden">
             <div style="font-size:1.25rem; font-weight:900; margin-bottom:6px;">🏁 All 4 Rounds Complete!</div>
-            <div class="subtitle" style="margin-bottom:14px;">No bonus rounds allowed. Top 2 advance to the First-to-2 Final!</div>
-            <button class="btn-primary" onclick="switchView('finals')">🏆 Go to Knockout Final</button>
+            <div class="subtitle" id="complete-desc" style="margin-bottom:14px;">Top 2 advance to the First-to-2 Final!</div>
+            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn-secondary btn-sm hidden" id="btn-reset-runoff" onclick="resetRunoff()">↺ Re-run Runoff</button>
+              <button class="btn-primary" onclick="switchView('finals')">🏆 Go to Knockout Final</button>
+            </div>
           </div>
         </div>
       </div>
@@ -722,13 +751,21 @@
           <button class="btn-red btn-sm" onclick="openLightsOut()">🚦 Lights Out!</button>
         </div>
 
-        <div class="h2h-grid" id="finalist-cards"></div>
+        <div id="finals-locked-banner" class="runoff-banner hidden" style="text-align:center;">
+          <div style="font-size:1.2rem; font-weight:900; color:var(--gold); margin-bottom:6px;">⚡ Sudden-Death Runoff Required!</div>
+          <div class="subtitle" style="margin-bottom:14px;">There is a dead-even tie for the final spot. Go back to the Group tab to record the 1-race runoff.</div>
+          <button class="btn-primary" onclick="switchView('group')">← Go to Sudden-Death Runoff</button>
+        </div>
 
-        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:14px;">
-          <div class="subtitle" id="final-heat-log">No final heats recorded yet.</div>
-          <div style="display:flex; gap:8px;">
-            <button class="btn-secondary btn-sm" onclick="undoFinalHeat()">↩ Undo Last Heat</button>
-            <button class="btn-primary btn-sm" onclick="switchView('podium')">View Podium →</button>
+        <div id="finals-active-area">
+          <div class="h2h-grid" id="finalist-cards"></div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; border-top:1px solid var(--border); padding-top:14px;">
+            <div class="subtitle" id="final-heat-log">No final heats recorded yet.</div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-secondary btn-sm" onclick="undoFinalHeat()">↩ Undo Last Heat</button>
+              <button class="btn-primary btn-sm" onclick="switchView('podium')">View Podium →</button>
+            </div>
           </div>
         </div>
       </div>
@@ -772,7 +809,7 @@
     const PLAYER_COUNT = 4;
     const MAX_ROUNDS = 4;
     const FINAL_WINS_NEEDED = 2;
-    const STORAGE_KEY = 'marble_gp_2026_4p_ko_v1';
+    const STORAGE_KEY = 'marble_gp_2026_4p_ko_runoff_v1';
 
     const DEFAULT_PLAYERS = [
       { id: 0, name: 'James',  color: '#f5b942' }, // Gold
@@ -787,11 +824,13 @@
       totalHeats: MAX_ROUNDS,
       points: [10, 6, 4, 2],
       races: [],
-      finalHeats: [], // Winner player IDs in the First-to-2 knockout
+      runoffOrder: [], // Array of player IDs in finishing order from the sudden-death runoff
+      finalHeats: [],  // Winner player IDs in the First-to-2 knockout
       currentView: 'setup'
     };
 
     let currentPick = [];
+    let currentRunoffPick = [];
     let lightsTimers = [];
 
     function loadState() {
@@ -817,10 +856,12 @@
         totalHeats: MAX_ROUNDS,
         points: [10, 6, 4, 2],
         races: [],
+        runoffOrder: [],
         finalHeats: [],
         currentView: 'setup'
       };
       currentPick = [];
+      currentRunoffPick = [];
       renderAll();
     }
 
@@ -853,6 +894,13 @@
       renderAll();
     }
 
+    function sameStats(a, b) {
+      return a.points === b.points &&
+             a.wins === b.wins &&
+             a.seconds === b.seconds &&
+             a.podiums === b.podiums;
+    }
+
     function computeStandings() {
       const stats = state.players.map(p => ({
         ...p,
@@ -873,21 +921,50 @@
         });
       });
 
-      stats.sort((a, b) =>
-        b.points - a.points ||
-        b.wins - a.wins ||
-        b.seconds - a.seconds ||
-        b.podiums - a.podiums ||
-        a.id - b.id
-      );
+      stats.sort((a, b) => {
+        const diff =
+          b.points - a.points ||
+          b.wins - a.wins ||
+          b.seconds - a.seconds ||
+          b.podiums - a.podiums;
+        if (diff !== 0) return diff;
+
+        // If tied, use sudden-death runoff result when available
+        const ra = state.runoffOrder.indexOf(a.id);
+        const rb = state.runoffOrder.indexOf(b.id);
+        if (ra !== -1 && rb !== -1) return ra - rb;
+        if (ra !== -1) return -1;
+        if (rb !== -1) return 1;
+
+        return a.id - b.id;
+      });
 
       return stats;
+    }
+
+    // Detects if there is an unresolved dead-even tie spanning the Top-2 cutoff
+    function getPendingRunoffPlayers(standings) {
+      if (state.races.length < MAX_ROUNDS) return [];
+      const ref = standings[1]; // 2nd place stats
+      const tied = standings.filter(p => sameStats(p, ref));
+      if (tied.length < 2) return [];
+
+      // Only trigger if the tie crosses the 2nd/3rd cutoff
+      const crossesCutoff = standings.indexOf(tied[0]) <= 1 && standings.indexOf(tied[tied.length - 1]) >= 2;
+      if (!crossesCutoff) return [];
+
+      // Already resolved?
+      const allResolved = tied.every(p => state.runoffOrder.includes(p.id));
+      if (allResolved) return [];
+
+      return tied;
     }
 
     function getPlayer(id) {
       return state.players.find(p => p.id === id);
     }
 
+    // Group race picker
     function pickMarble(pid) {
       if (state.races.length >= MAX_ROUNDS) return;
       if (currentPick.includes(pid) || currentPick.length >= PLAYER_COUNT) return;
@@ -909,7 +986,9 @@
       if (state.races.length >= MAX_ROUNDS) return;
       if (currentPick.length !== PLAYER_COUNT) return;
       state.races.push([...currentPick]);
+      state.runoffOrder = [];
       currentPick = [];
+      currentRunoffPick = [];
       saveState();
       renderGroup();
     }
@@ -917,12 +996,52 @@
     function deleteRace(index) {
       if (!confirm(`Delete Round #${index + 1}?`)) return;
       state.races.splice(index, 1);
+      state.runoffOrder = [];
+      currentRunoffPick = [];
       saveState();
       renderGroup();
     }
 
+    // Runoff picker
+    function pickRunoffMarble(pid, tiedIds) {
+      if (currentRunoffPick.includes(pid) || currentRunoffPick.length >= tiedIds.length) return;
+      currentRunoffPick.push(pid);
+      renderGroupEntry();
+    }
+
+    function undoRunoffPick() {
+      currentRunoffPick.pop();
+      renderGroupEntry();
+    }
+
+    function clearRunoffPick() {
+      currentRunoffPick = [];
+      renderGroupEntry();
+    }
+
+    function saveRunoff() {
+      const standings = computeStandings();
+      const tied = getPendingRunoffPlayers(standings);
+      if (currentRunoffPick.length !== tied.length) return;
+      state.runoffOrder = [...currentRunoffPick];
+      currentRunoffPick = [];
+      saveState();
+      renderGroup();
+    }
+
+    function resetRunoff() {
+      if (!confirm('Clear the sudden-death runoff result and re-run it?')) return;
+      state.runoffOrder = [];
+      currentRunoffPick = [];
+      state.finalHeats = [];
+      saveState();
+      renderGroup();
+    }
+
+    // Final heats
     function recordFinalWin(pid) {
       const standings = computeStandings();
+      if (getPendingRunoffPlayers(standings).length > 0) return;
       const top2 = standings.slice(0, 2);
       const alreadyChamp = top2.some(p => state.finalHeats.filter(id => id === p.id).length >= FINAL_WINS_NEEDED);
       if (alreadyChamp) return;
@@ -943,6 +1062,7 @@
       renderFinals();
     }
 
+    // RENDER
     function renderAll() {
       const views = ['setup', 'group', 'finals', 'podium'];
       views.forEach(v => {
@@ -977,18 +1097,32 @@
 
     function renderGroup() {
       const standings = computeStandings();
+      const pendingRunoff = getPendingRunoffPlayers(standings);
+      const pendingIds = pendingRunoff.map(p => p.id);
+
       document.getElementById('heats-progress').textContent =
         `${state.races.length} of ${MAX_ROUNDS} rounds completed`;
+
+      document.getElementById('btn-go-final').disabled = pendingRunoff.length > 0;
 
       const tbody = document.getElementById('standings-body');
       tbody.innerHTML = standings.map((p, idx) => {
         const pos = idx + 1;
-        const rowClass = pos <= 2 ? 'qualify-row' : '';
-        const rankClass = pos <= 3 ? `rank-${pos}` : '';
-        const tag = pos <= 2 ? '<span class="badge-tag tag-q">Q</span>' : '';
+        const isPendingTie = pendingIds.includes(p.id);
+        const inRunoff = state.runoffOrder.includes(p.id);
+        const rowClass = isPendingTie ? 'tie-row' : pos <= 2 ? 'qualify-row' : '';
+        const rankClass = pos <= 3 && !isPendingTie ? `rank-${pos}` : '';
+
+        let tag = '';
+        if (isPendingTie) {
+          tag = '<span class="badge-tag tag-tie">TIE</span>';
+        } else if (pos <= 2) {
+          tag = `<span class="badge-tag tag-q">Q${inRunoff ? ' ⚡' : ''}</span>`;
+        }
+
         return `
           <tr class="${rowClass}">
-            <td><span class="rank-pill ${rankClass}">${pos}</span></td>
+            <td><span class="rank-pill ${rankClass}">${isPendingTie ? '=' : pos}</span></td>
             <td>
               <div class="player-cell">
                 <span class="marble marble-sm" style="background:${p.color};"></span>
@@ -1003,18 +1137,69 @@
         `;
       }).join('');
 
-      renderGroupEntry();
+      renderGroupEntry(standings, pendingRunoff);
       renderHistory();
     }
 
-    function renderGroupEntry() {
+    function renderGroupEntry(standingsArg, pendingArg) {
+      const standings = standingsArg || computeStandings();
+      const pendingRunoff = pendingArg || getPendingRunoffPlayers(standings);
       const isComplete = state.races.length >= MAX_ROUNDS;
+      const needsRunoff = isComplete && pendingRunoff.length > 0;
+
       document.getElementById('entry-controls').classList.toggle('hidden', isComplete);
-      document.getElementById('tournament-complete-box').classList.toggle('hidden', !isComplete);
+      document.getElementById('runoff-box').classList.toggle('hidden', !needsRunoff);
+      document.getElementById('tournament-complete-box').classList.toggle('hidden', !isComplete || needsRunoff);
+
+      if (needsRunoff) {
+        document.getElementById('race-entry-title').textContent = 'Tie-Breaker Required';
+        document.getElementById('race-entry-subtitle').textContent = 'Run 1 sudden-death race between the tied players';
+
+        const names = pendingRunoff.map(p => p.name).join(' vs ');
+        document.getElementById('runoff-desc').textContent =
+          `Dead-even tie between ${names}. Tap their finishing order from the 1-race runoff:`;
+
+        const finishList = document.getElementById('runoff-finish-list');
+        if (currentRunoffPick.length === 0) {
+          finishList.innerHTML = '<span class="subtitle">Waiting for runoff winner…</span>';
+        } else {
+          finishList.innerHTML = currentRunoffPick.map((pid, idx) => {
+            const p = getPlayer(pid);
+            return `
+              <span class="finish-chip">
+                <span class="marble marble-sm" style="background:${p.color}; width:16px; height:16px;"></span>
+                <strong>${ordinal(idx + 1)}:</strong> ${escapeHtml(p.name)}
+              </span>
+            `;
+          }).join('');
+        }
+
+        const tiedIds = pendingRunoff.map(p => p.id);
+        document.getElementById('runoff-picker-grid').innerHTML = pendingRunoff.map(p => {
+          const pickedIdx = currentRunoffPick.indexOf(p.id);
+          const isPicked = pickedIdx !== -1;
+          return `
+            <button class="pick-btn ${isPicked ? 'picked' : ''}" onclick='pickRunoffMarble(${p.id}, ${JSON.stringify(tiedIds)})' ${isPicked ? 'disabled' : ''}>
+              <span class="marble" style="background:${p.color};"></span>
+              <span>${escapeHtml(p.name)}</span>
+              ${isPicked ? `<span class="pick-order-badge">${ordinal(pickedIdx + 1)}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        document.getElementById('btn-save-runoff').disabled = currentRunoffPick.length !== pendingRunoff.length;
+        return;
+      }
 
       if (isComplete) {
         document.getElementById('race-entry-title').textContent = 'Group Stage Finished';
-        document.getElementById('race-entry-subtitle').textContent = 'All 4 rounds recorded';
+        document.getElementById('race-entry-subtitle').textContent =
+          state.runoffOrder.length > 0 ? 'All 4 rounds + Sudden-Death Runoff complete' : 'All 4 rounds recorded';
+        document.getElementById('btn-reset-runoff').classList.toggle('hidden', state.runoffOrder.length === 0);
+        document.getElementById('complete-desc').textContent =
+          state.runoffOrder.length > 0
+            ? 'Tie broken via Sudden-Death Runoff! Top 2 advance to the First-to-2 Final.'
+            : 'No bonus rounds allowed. Top 2 advance to the First-to-2 Final!';
         return;
       }
 
@@ -1064,6 +1249,9 @@
       state.races.forEach((_, i) => {
         html += `<th>R${i + 1} <button class="btn-danger btn-sm" style="padding:1px 5px; font-size:0.7rem;" onclick="deleteRace(${i})">×</button></th>`;
       });
+      if (state.runoffOrder.length > 0) {
+        html += '<th>⚡ SD</th>';
+      }
       html += '</tr></thead><tbody>';
 
       state.players.forEach(p => {
@@ -1073,6 +1261,10 @@
           const color = pos === 1 ? 'var(--gold)' : pos === 2 ? 'var(--silver)' : pos === 3 ? 'var(--bronze)' : 'var(--muted)';
           html += `<td style="font-weight:800; color:${color};">${pos ? ordinal(pos) : '-'}</td>`;
         });
+        if (state.runoffOrder.length > 0) {
+          const rpos = state.runoffOrder.indexOf(p.id) + 1;
+          html += `<td style="font-weight:800; color:${rpos === 1 ? 'var(--gold)' : 'var(--muted)'};">${rpos ? ordinal(rpos) : '-'}</td>`;
+        }
         html += '</tr>';
       });
       html += '</tbody></table>';
@@ -1081,6 +1273,12 @@
 
     function renderFinals() {
       const standings = computeStandings();
+      const pendingRunoff = getPendingRunoffPlayers(standings);
+
+      document.getElementById('finals-locked-banner').classList.toggle('hidden', pendingRunoff.length === 0);
+      document.getElementById('finals-active-area').classList.toggle('hidden', pendingRunoff.length > 0);
+      if (pendingRunoff.length > 0) return;
+
       const top2 = standings.slice(0, 2);
       const champion = top2.find(p => state.finalHeats.filter(id => id === p.id).length >= FINAL_WINS_NEEDED);
 
