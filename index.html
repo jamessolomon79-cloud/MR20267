@@ -84,7 +84,6 @@
       padding: 0 20px 60px;
     }
 
-    /* Tabs / Stage nav */
     .stage-nav {
       display: flex;
       gap: 8px;
@@ -115,7 +114,6 @@
       cursor: not-allowed;
     }
 
-    /* Buttons */
     button, .btn {
       font-family: inherit;
       font-weight: 700;
@@ -157,7 +155,6 @@
 
     .btn-sm { padding: 6px 12px; font-size: 0.82rem; border-radius: 8px; }
 
-    /* Cards & Layout */
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -197,7 +194,6 @@
       .grid-2 { grid-template-columns: 1fr; }
     }
 
-    /* 3D Marble */
     .marble {
       width: 28px;
       height: 28px;
@@ -208,16 +204,27 @@
         inset -5px -5px 10px rgba(0, 0, 0, 0.45),
         inset 4px 4px 8px rgba(255, 255, 255, 0.55),
         0 3px 8px rgba(0, 0, 0, 0.45);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.28);
     }
 
     .marble-lg { width: 46px; height: 46px; }
     .marble-sm { width: 20px; height: 20px; }
 
-    /* Setup Grid */
+    .player-count-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
     .setup-players {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
       gap: 14px;
       margin-bottom: 20px;
     }
@@ -226,10 +233,10 @@
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 12px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .player-setup-box input[type="text"] {
@@ -244,13 +251,16 @@
       min-width: 0;
     }
 
-    .player-setup-box input[type="color"] {
-      width: 36px;
-      height: 36px;
-      border: none;
-      background: none;
+    .player-setup-box select,
+    .player-count-bar select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
       cursor: pointer;
-      padding: 0;
     }
 
     .settings-row {
@@ -290,7 +300,6 @@
       cursor: not-allowed;
     }
 
-    /* Standings Table */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -352,7 +361,6 @@
     .tag-q { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
     .tag-tie { background: rgba(245, 185, 66, 0.22); color: var(--gold); }
 
-    /* Quick Finish Entry */
     .picker-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -438,7 +446,6 @@
       padding: 16px;
     }
 
-    /* History Grid */
     .history-wrap { overflow-x: auto; }
     .history-table th, .history-table td {
       text-align: center;
@@ -447,7 +454,6 @@
     }
     .history-table td:first-child, .history-table th:first-child { text-align: left; }
 
-    /* Finals (Head to Head) */
     .h2h-grid {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -501,7 +507,6 @@
       box-shadow: 0 0 10px var(--gold);
     }
 
-    /* Podium */
     .podium {
       display: flex;
       align-items: flex-end;
@@ -532,7 +537,6 @@
     .podium-place { font-size: 1.5rem; font-weight: 900; }
     .podium-name { font-weight: 800; font-size: 1.05rem; word-break: break-word; }
 
-    /* Lights Out Modal */
     .overlay {
       position: fixed;
       inset: 0;
@@ -624,9 +628,23 @@
     <section id="view-setup" class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">Tournament Setup (4 Players · 4 Rounds + Final)</div>
-          <div class="subtitle">James (Gold), Ross (Red), Suandi (Blue), and Wessel (Green). Top 2 advance to a First-to-2 knockout final.</div>
+          <div class="card-title">Tournament Setup (1 to 6 Players)</div>
+          <div class="subtitle">Choose how many players, enter their names, and pick a marble color from the 6 choices.</div>
         </div>
+      </div>
+
+      <div class="player-count-bar">
+        <label for="player-count-select" style="font-weight:800; font-size:0.9rem; color:var(--gold);">Number of Players:</label>
+        <select id="player-count-select" onchange="setPlayerCount(parseInt(this.value, 10))">
+          <option value="1">1 Player</option>
+          <option value="2">2 Players</option>
+          <option value="3">3 Players</option>
+          <option value="4" selected>4 Players</option>
+          <option value="5">5 Players</option>
+          <option value="6">6 Players</option>
+        </select>
+        <button class="btn-secondary btn-sm" id="btn-add-player" onclick="addPlayer()">+ Add Player</button>
+        <button class="btn-secondary btn-sm" id="btn-remove-player" onclick="removeLastPlayer()">− Remove Player</button>
       </div>
 
       <div class="setup-players" id="setup-players"></div>
@@ -637,8 +655,8 @@
           <input type="number" id="total-heats" value="4" disabled style="width: 110px;" />
         </div>
         <div class="field">
-          <label for="points-input">Points (1st to 4th)</label>
-          <input type="text" id="points-input" value="10, 6, 4, 2" style="width: 180px;" />
+          <label for="points-input">Points (1st to Last)</label>
+          <input type="text" id="points-input" value="10, 6, 4, 2" style="width: 220px;" />
         </div>
         <button class="btn-primary" style="margin-left: auto; padding: 12px 24px; font-size: 1rem;" onclick="startGrandPrix()">
           Start Grand Prix →
@@ -649,14 +667,13 @@
     <!-- GROUP STAGE VIEW -->
     <section id="view-group" class="hidden">
       <div class="grid-2">
-        <!-- Leaderboard -->
         <div class="card">
           <div class="card-header">
             <div>
               <div class="card-title">Live Standings</div>
               <div class="subtitle" id="heats-progress">0 of 4 rounds completed</div>
             </div>
-            <button class="btn-primary btn-sm" id="btn-go-final" onclick="switchView('finals')">
+            <button class="btn-primary btn-sm" id="btn-go-final" onclick="switchView(state.players.length >= 2 ? 'finals' : 'podium')">
               Go to Final →
             </button>
           </div>
@@ -672,17 +689,16 @@
             </thead>
             <tbody id="standings-body"></tbody>
           </table>
-          <div class="subtitle" style="margin-top: 10px; font-size: 0.78rem;">
+          <div class="subtitle" id="tie-rule-note" style="margin-top: 10px; font-size: 0.78rem;">
             Tie-breaker: Most 1st-place finishes, then 2nd-place finishes, then Podiums. Any remaining tie at the Top-2 cutoff triggers a <strong>Sudden-Death 1-Race Runoff</strong>.
           </div>
         </div>
 
-        <!-- Race Entry -->
         <div class="card">
           <div class="card-header">
             <div>
               <div class="card-title" id="race-entry-title">Enter Round #1 Results</div>
-              <div class="subtitle" id="race-entry-subtitle">Tap marbles in finishing order: 1st → 4th</div>
+              <div class="subtitle" id="race-entry-subtitle">Tap marbles in finishing order</div>
             </div>
           </div>
 
@@ -702,7 +718,6 @@
             </div>
           </div>
 
-          <!-- SUDDEN-DEATH RUNOFF BOX -->
           <div id="runoff-box" class="runoff-banner hidden">
             <div style="font-size:1.15rem; font-weight:900; color:var(--gold); margin-bottom:4px;">⚡ Sudden-Death 1-Race Runoff!</div>
             <div class="subtitle" id="runoff-desc" style="margin-bottom:12px;"></div>
@@ -724,13 +739,12 @@
             <div class="subtitle" id="complete-desc" style="margin-bottom:14px;">Top 2 advance to the First-to-2 Final!</div>
             <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
               <button class="btn-secondary btn-sm hidden" id="btn-reset-runoff" onclick="resetRunoff()">↺ Re-run Runoff</button>
-              <button class="btn-primary" onclick="switchView('finals')">🏆 Go to Knockout Final</button>
+              <button class="btn-primary" id="btn-complete-next" onclick="switchView(state.players.length >= 2 ? 'finals' : 'podium')">🏆 Go to Knockout Final</button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Race History -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">Round History Log</div>
@@ -779,17 +793,16 @@
 
         <div class="podium" id="podium-container"></div>
 
-        <div id="fourth-place-banner" style="margin-top:12px; color:var(--muted); font-weight:700;"></div>
+        <div id="rest-place-banner" style="margin-top:12px; color:var(--muted); font-weight:700;"></div>
 
         <div style="margin-top:22px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
           <button class="btn-primary" onclick="launchConfetti()">🎊 Fire Confetti</button>
-          <button class="btn-secondary" onclick="switchView('finals')">Back to Final</button>
+          <button class="btn-secondary" onclick="switchView(state.players.length >= 2 ? 'finals' : 'group')">Back</button>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- LIGHTS OUT OVERLAY -->
   <div class="overlay" id="lights-overlay" onclick="if(event.target === this) closeLightsOut()">
     <div class="f1-gantry">
       <div class="light-pod"><div class="light" id="l-0"></div><div class="light" id="l-0b"></div></div>
@@ -806,26 +819,47 @@
   </div>
 
   <script>
-    const PLAYER_COUNT = 4;
+    const MIN_PLAYERS = 1;
+    const MAX_PLAYERS = 6;
     const MAX_ROUNDS = 4;
     const FINAL_WINS_NEEDED = 2;
-    const STORAGE_KEY = 'marble_gp_2026_4p_ko_runoff_v1';
+    const STORAGE_KEY = 'marble_gp_2026_1to6p_ko_v2';
+
+    const COLOR_OPTIONS = [
+      { name: 'Red',    hex: '#e10600' },
+      { name: 'Gold',   hex: '#f5b942' },
+      { name: 'Orange', hex: '#f97316' },
+      { name: 'Green',  hex: '#16a34a' },
+      { name: 'Blue',   hex: '#1d7bff' },
+      { name: 'Black',  hex: '#1e2430' }
+    ];
 
     const DEFAULT_PLAYERS = [
-      { id: 0, name: 'James',  color: '#f5b942' }, // Gold
-      { id: 1, name: 'Ross',   color: '#e10600' }, // Red
-      { id: 2, name: 'Suandi', color: '#1d7bff' }, // Blue
-      { id: 3, name: 'Wessel', color: '#16a34a' }  // Green
+      { id: 0, name: 'James',    color: '#f5b942' }, // Gold
+      { id: 1, name: 'Ross',     color: '#e10600' }, // Red
+      { id: 2, name: 'Suandi',   color: '#1d7bff' }, // Blue
+      { id: 3, name: 'Wessel',   color: '#16a34a' }, // Green
+      { id: 4, name: 'Player 5', color: '#f97316' }, // Orange
+      { id: 5, name: 'Player 6', color: '#1e2430' }  // Black
     ];
+
+    const DEFAULT_POINTS = {
+      1: [10],
+      2: [10, 6],
+      3: [10, 6, 4],
+      4: [10, 6, 4, 2],
+      5: [10, 7, 5, 3, 1],
+      6: [12, 9, 7, 5, 3, 1]
+    };
 
     let state = {
       started: false,
-      players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
+      players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS.slice(0, 4))),
       totalHeats: MAX_ROUNDS,
-      points: [10, 6, 4, 2],
+      points: [...DEFAULT_POINTS[4]],
       races: [],
-      runoffOrder: [], // Array of player IDs in finishing order from the sudden-death runoff
-      finalHeats: [],  // Winner player IDs in the First-to-2 knockout
+      runoffOrder: [],
+      finalHeats: [],
       currentView: 'setup'
     };
 
@@ -852,9 +886,9 @@
       localStorage.removeItem(STORAGE_KEY);
       state = {
         started: false,
-        players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS)),
+        players: JSON.parse(JSON.stringify(DEFAULT_PLAYERS.slice(0, 4))),
         totalHeats: MAX_ROUNDS,
-        points: [10, 6, 4, 2],
+        points: [...DEFAULT_POINTS[4]],
         races: [],
         runoffOrder: [],
         finalHeats: [],
@@ -866,27 +900,94 @@
     }
 
     function switchView(view) {
+      if (view === 'finals' && state.players.length < 2) view = 'podium';
       state.currentView = view;
       saveState();
       renderAll();
       if (view === 'podium') launchConfetti();
     }
 
-    function startGrandPrix() {
+    function syncSetupInputsToState() {
       state.players.forEach((p, idx) => {
         const nameEl = document.getElementById(`setup-name-${idx}`);
         const colorEl = document.getElementById(`setup-color-${idx}`);
-        if (nameEl) p.name = nameEl.value.trim() || DEFAULT_PLAYERS[idx].name;
+        if (nameEl) p.name = nameEl.value.trim() || `Player ${idx + 1}`;
         if (colorEl) p.color = colorEl.value;
       });
+    }
 
+    function setPlayerCount(targetCount) {
+      targetCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, targetCount));
+      syncSetupInputsToState();
+
+      if (targetCount > state.players.length) {
+        while (state.players.length < targetCount) {
+          const nextId = state.players.length > 0
+            ? Math.max(...state.players.map(p => p.id)) + 1
+            : 0;
+          const template = DEFAULT_PLAYERS[state.players.length] || {
+            name: `Player ${state.players.length + 1}`,
+            color: COLOR_OPTIONS[state.players.length % COLOR_OPTIONS.length].hex
+          };
+          state.players.push({ id: nextId, name: template.name, color: template.color });
+        }
+      } else if (targetCount < state.players.length) {
+        state.players = state.players.slice(0, targetCount);
+      }
+
+      state.points = [...DEFAULT_POINTS[state.players.length]];
+      state.races = [];
+      state.runoffOrder = [];
+      state.finalHeats = [];
+      currentPick = [];
+      currentRunoffPick = [];
+      saveState();
+      renderSetup();
+    }
+
+    function addPlayer() {
+      if (state.players.length >= MAX_PLAYERS) return;
+      setPlayerCount(state.players.length + 1);
+    }
+
+    function removeLastPlayer() {
+      if (state.players.length <= MIN_PLAYERS) return;
+      setPlayerCount(state.players.length - 1);
+    }
+
+    function removePlayerAt(idx) {
+      if (state.players.length <= MIN_PLAYERS) return;
+      syncSetupInputsToState();
+      state.players.splice(idx, 1);
+      state.points = [...DEFAULT_POINTS[state.players.length]];
+      state.races = [];
+      state.runoffOrder = [];
+      state.finalHeats = [];
+      currentPick = [];
+      currentRunoffPick = [];
+      saveState();
+      renderSetup();
+    }
+
+    function updatePlayerColor(idx, hex) {
+      state.players[idx].color = hex;
+      const preview = document.getElementById(`preview-marble-${idx}`);
+      if (preview) preview.style.background = hex;
+    }
+
+    function startGrandPrix() {
+      syncSetupInputsToState();
       state.totalHeats = MAX_ROUNDS;
 
       const ptsRaw = document.getElementById('points-input').value
         .split(',')
         .map(s => parseInt(s.trim(), 10))
         .filter(n => !isNaN(n));
-      if (ptsRaw.length === PLAYER_COUNT) state.points = ptsRaw;
+      if (ptsRaw.length === state.players.length) {
+        state.points = ptsRaw;
+      } else {
+        state.points = [...DEFAULT_POINTS[state.players.length]];
+      }
 
       state.started = true;
       state.currentView = 'group';
@@ -929,7 +1030,6 @@
           b.podiums - a.podiums;
         if (diff !== 0) return diff;
 
-        // If tied, use sudden-death runoff result when available
         const ra = state.runoffOrder.indexOf(a.id);
         const rb = state.runoffOrder.indexOf(b.id);
         if (ra !== -1 && rb !== -1) return ra - rb;
@@ -942,18 +1042,16 @@
       return stats;
     }
 
-    // Detects if there is an unresolved dead-even tie spanning the Top-2 cutoff
     function getPendingRunoffPlayers(standings) {
+      if (state.players.length < 3) return [];
       if (state.races.length < MAX_ROUNDS) return [];
-      const ref = standings[1]; // 2nd place stats
+      const ref = standings[1];
       const tied = standings.filter(p => sameStats(p, ref));
       if (tied.length < 2) return [];
 
-      // Only trigger if the tie crosses the 2nd/3rd cutoff
       const crossesCutoff = standings.indexOf(tied[0]) <= 1 && standings.indexOf(tied[tied.length - 1]) >= 2;
       if (!crossesCutoff) return [];
 
-      // Already resolved?
       const allResolved = tied.every(p => state.runoffOrder.includes(p.id));
       if (allResolved) return [];
 
@@ -964,10 +1062,9 @@
       return state.players.find(p => p.id === id);
     }
 
-    // Group race picker
     function pickMarble(pid) {
       if (state.races.length >= MAX_ROUNDS) return;
-      if (currentPick.includes(pid) || currentPick.length >= PLAYER_COUNT) return;
+      if (currentPick.includes(pid) || currentPick.length >= state.players.length) return;
       currentPick.push(pid);
       renderGroupEntry();
     }
@@ -984,7 +1081,7 @@
 
     function saveGroupRace() {
       if (state.races.length >= MAX_ROUNDS) return;
-      if (currentPick.length !== PLAYER_COUNT) return;
+      if (currentPick.length !== state.players.length) return;
       state.races.push([...currentPick]);
       state.runoffOrder = [];
       currentPick = [];
@@ -1002,7 +1099,6 @@
       renderGroup();
     }
 
-    // Runoff picker
     function pickRunoffMarble(pid, tiedIds) {
       if (currentRunoffPick.includes(pid) || currentRunoffPick.length >= tiedIds.length) return;
       currentRunoffPick.push(pid);
@@ -1038,7 +1134,6 @@
       renderGroup();
     }
 
-    // Final heats
     function recordFinalWin(pid) {
       const standings = computeStandings();
       if (getPendingRunoffPlayers(standings).length > 0) return;
@@ -1062,7 +1157,6 @@
       renderFinals();
     }
 
-    // RENDER
     function renderAll() {
       const views = ['setup', 'group', 'finals', 'podium'];
       views.forEach(v => {
@@ -1071,7 +1165,7 @@
       });
 
       document.getElementById('tab-group').disabled = !state.started;
-      document.getElementById('tab-finals').disabled = !state.started;
+      document.getElementById('tab-finals').disabled = !state.started || state.players.length < 2;
       document.getElementById('tab-podium').disabled = !state.started;
 
       if (state.currentView === 'setup') renderSetup();
@@ -1081,15 +1175,28 @@
     }
 
     function renderSetup() {
+      document.getElementById('player-count-select').value = state.players.length;
+      document.getElementById('btn-add-player').disabled = state.players.length >= MAX_PLAYERS;
+      document.getElementById('btn-remove-player').disabled = state.players.length <= MIN_PLAYERS;
+
       const wrap = document.getElementById('setup-players');
-      wrap.innerHTML = state.players.map((p, idx) => `
-        <div class="player-setup-box">
-          <span class="marble" id="preview-marble-${idx}" style="background:${p.color};"></span>
-          <input type="text" id="setup-name-${idx}" value="${escapeHtml(p.name)}" placeholder="Player ${idx + 1}" />
-          <input type="color" id="setup-color-${idx}" value="${p.color}"
-            oninput="document.getElementById('preview-marble-${idx}').style.background = this.value" />
-        </div>
-      `).join('');
+      wrap.innerHTML = state.players.map((p, idx) => {
+        const optionsHtml = COLOR_OPTIONS.map(c =>
+          `<option value="${c.hex}" ${p.color.toLowerCase() === c.hex.toLowerCase() ? 'selected' : ''}>${c.name}</option>`
+        ).join('');
+        return `
+          <div class="player-setup-box">
+            <span class="marble" id="preview-marble-${idx}" style="background:${p.color};"></span>
+            <input type="text" id="setup-name-${idx}" value="${escapeHtml(p.name)}" placeholder="Player ${idx + 1}" />
+            <select id="setup-color-${idx}" onchange="updatePlayerColor(${idx}, this.value)">
+              ${optionsHtml}
+            </select>
+            ${state.players.length > MIN_PLAYERS
+              ? `<button class="btn-danger btn-sm" style="padding:6px 9px;" title="Remove player" onclick="removePlayerAt(${idx})">×</button>`
+              : ''}
+          </div>
+        `;
+      }).join('');
 
       document.getElementById('total-heats').value = MAX_ROUNDS;
       document.getElementById('points-input').value = state.points.join(', ');
@@ -1099,24 +1206,28 @@
       const standings = computeStandings();
       const pendingRunoff = getPendingRunoffPlayers(standings);
       const pendingIds = pendingRunoff.map(p => p.id);
+      const hasKnockout = state.players.length >= 2;
 
       document.getElementById('heats-progress').textContent =
         `${state.races.length} of ${MAX_ROUNDS} rounds completed`;
 
-      document.getElementById('btn-go-final').disabled = pendingRunoff.length > 0;
+      const goBtn = document.getElementById('btn-go-final');
+      goBtn.textContent = hasKnockout ? 'Go to Final →' : 'View Podium →';
+      goBtn.disabled = pendingRunoff.length > 0;
 
       const tbody = document.getElementById('standings-body');
       tbody.innerHTML = standings.map((p, idx) => {
         const pos = idx + 1;
         const isPendingTie = pendingIds.includes(p.id);
         const inRunoff = state.runoffOrder.includes(p.id);
-        const rowClass = isPendingTie ? 'tie-row' : pos <= 2 ? 'qualify-row' : '';
+        const qualifies = hasKnockout ? pos <= 2 : pos === 1;
+        const rowClass = isPendingTie ? 'tie-row' : qualifies ? 'qualify-row' : '';
         const rankClass = pos <= 3 && !isPendingTie ? `rank-${pos}` : '';
 
         let tag = '';
         if (isPendingTie) {
           tag = '<span class="badge-tag tag-tie">TIE</span>';
-        } else if (pos <= 2) {
+        } else if (hasKnockout && pos <= 2) {
           tag = `<span class="badge-tag tag-q">Q${inRunoff ? ' ⚡' : ''}</span>`;
         }
 
@@ -1146,6 +1257,7 @@
       const pendingRunoff = pendingArg || getPendingRunoffPlayers(standings);
       const isComplete = state.races.length >= MAX_ROUNDS;
       const needsRunoff = isComplete && pendingRunoff.length > 0;
+      const count = state.players.length;
 
       document.getElementById('entry-controls').classList.toggle('hidden', isComplete);
       document.getElementById('runoff-box').classList.toggle('hidden', !needsRunoff);
@@ -1196,16 +1308,20 @@
         document.getElementById('race-entry-subtitle').textContent =
           state.runoffOrder.length > 0 ? 'All 4 rounds + Sudden-Death Runoff complete' : 'All 4 rounds recorded';
         document.getElementById('btn-reset-runoff').classList.toggle('hidden', state.runoffOrder.length === 0);
+        document.getElementById('btn-complete-next').textContent =
+          state.players.length >= 2 ? '🏆 Go to Knockout Final' : '🏆 View Podium';
         document.getElementById('complete-desc').textContent =
-          state.runoffOrder.length > 0
-            ? 'Tie broken via Sudden-Death Runoff! Top 2 advance to the First-to-2 Final.'
-            : 'No bonus rounds allowed. Top 2 advance to the First-to-2 Final!';
+          state.players.length < 2
+            ? 'All 4 solo rounds complete!'
+            : state.runoffOrder.length > 0
+              ? 'Tie broken via Sudden-Death Runoff! Top 2 advance to the First-to-2 Final.'
+              : 'Top 2 advance to the First-to-2 Final!';
         return;
       }
 
       const nextRoundNum = state.races.length + 1;
       document.getElementById('race-entry-title').textContent = `Enter Round #${nextRoundNum} Results`;
-      document.getElementById('race-entry-subtitle').textContent = 'Tap marbles in finishing order: 1st → 4th';
+      document.getElementById('race-entry-subtitle').textContent = `Tap marbles in finishing order: 1st → ${ordinal(count)}`;
 
       const finishList = document.getElementById('current-finish-list');
       if (currentPick.length === 0) {
@@ -1235,7 +1351,7 @@
         `;
       }).join('');
 
-      document.getElementById('btn-save-race').disabled = currentPick.length !== PLAYER_COUNT;
+      document.getElementById('btn-save-race').disabled = currentPick.length !== count;
     }
 
     function renderHistory() {
@@ -1272,6 +1388,10 @@
     }
 
     function renderFinals() {
+      if (state.players.length < 2) {
+        switchView('podium');
+        return;
+      }
       const standings = computeStandings();
       const pendingRunoff = getPendingRunoffPlayers(standings);
 
@@ -1321,7 +1441,7 @@
 
     function renderPodium() {
       const standings = computeStandings();
-      const top2 = standings.slice(0, 2).map(p => ({
+      const top2 = standings.slice(0, Math.min(2, standings.length)).map(p => ({
         ...p,
         finalWins: state.finalHeats.filter(id => id === p.id).length
       }));
@@ -1330,36 +1450,55 @@
       const first = top2[0];
       const second = top2[1];
       const third = standings[2];
-      const fourth = standings[3];
+      const rest = standings.slice(3);
 
       const pod = document.getElementById('podium-container');
-      pod.innerHTML = `
-        <div class="podium-step podium-2">
-          <div class="podium-place" style="color:var(--silver);">2nd</div>
-          <span class="marble marble-lg" style="background:${second.color};"></span>
-          <div class="podium-name">${escapeHtml(second.name)}</div>
-          <div class="subtitle" style="font-size:0.8rem;">${second.finalWins} Final Win${second.finalWins === 1 ? '' : 's'}</div>
-        </div>
-        <div class="podium-step podium-1">
-          <div style="font-size:1.4rem;">👑</div>
-          <div class="podium-place" style="color:var(--gold);">1st</div>
-          <span class="marble marble-lg" style="background:${first.color};"></span>
-          <div class="podium-name">${escapeHtml(first.name)}</div>
-          <div class="subtitle" style="font-size:0.8rem;">${first.finalWins} Final Win${first.finalWins === 1 ? '' : 's'}</div>
-        </div>
-        <div class="podium-step podium-3">
-          <div class="podium-place" style="color:var(--bronze);">3rd</div>
-          <span class="marble marble-lg" style="background:${third.color};"></span>
-          <div class="podium-name">${escapeHtml(third.name)}</div>
-          <div class="subtitle" style="font-size:0.8rem;">${third.points} Group Pts</div>
-        </div>
-      `;
+      let html = '';
 
-      document.getElementById('fourth-place-banner').textContent =
-        `4th Place: ${fourth.name} (${fourth.points} Group Pts)`;
+      if (second) {
+        html += `
+          <div class="podium-step podium-2">
+            <div class="podium-place" style="color:var(--silver);">2nd</div>
+            <span class="marble marble-lg" style="background:${second.color};"></span>
+            <div class="podium-name">${escapeHtml(second.name)}</div>
+            <div class="subtitle" style="font-size:0.8rem;">${second.finalWins} Final Win${second.finalWins === 1 ? '' : 's'}</div>
+          </div>
+        `;
+      }
+
+      if (first) {
+        html += `
+          <div class="podium-step podium-1">
+            <div style="font-size:1.4rem;">👑</div>
+            <div class="podium-place" style="color:var(--gold);">1st</div>
+            <span class="marble marble-lg" style="background:${first.color};"></span>
+            <div class="podium-name">${escapeHtml(first.name)}</div>
+            <div class="subtitle" style="font-size:0.8rem;">${state.players.length >= 2 ? `${first.finalWins} Final Win${first.finalWins === 1 ? '' : 's'}` : `${first.points} pts`}</div>
+          </div>
+        `;
+      }
+
+      if (third) {
+        html += `
+          <div class="podium-step podium-3">
+            <div class="podium-place" style="color:var(--bronze);">3rd</div>
+            <span class="marble marble-lg" style="background:${third.color};"></span>
+            <div class="podium-name">${escapeHtml(third.name)}</div>
+            <div class="subtitle" style="font-size:0.8rem;">${third.points} Group Pts</div>
+          </div>
+        `;
+      }
+
+      pod.innerHTML = html;
+
+      const restBanner = document.getElementById('rest-place-banner');
+      if (rest.length > 0) {
+        restBanner.textContent = rest.map((p, i) => `${ordinal(i + 4)} Place: ${p.name} (${p.points} pts)`).join('  •  ');
+      } else {
+        restBanner.textContent = '';
+      }
     }
 
-    // LIGHTS OUT SEQUENCE
     function openLightsOut() {
       clearLightsTimers();
       setLights(0);
@@ -1408,14 +1547,13 @@
       }, randomDelay));
     }
 
-    // CONFETTI
     function launchConfetti() {
       const canvas = document.getElementById('confetti-canvas');
       const ctx = canvas.getContext('2d');
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
 
-      const colors = ['#f5b942', '#e10600', '#1d7bff', '#16a34a', '#ffffff'];
+      const colors = ['#f5b942', '#e10600', '#1d7bff', '#16a34a', '#f97316', '#1e2430', '#ffffff'];
       const pieces = Array.from({ length: 140 }, () => ({
         x: Math.random() * canvas.width,
         y: -20 - Math.random() * canvas.height * 0.4,
