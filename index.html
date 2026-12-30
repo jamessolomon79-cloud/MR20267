@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jambotron's New Year's Marble Grand Prix</title>
+  <title>Jambotron's New Years Marble Race 2026/7 (6/7)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -47,7 +47,7 @@
       margin-right: 12px;
     }
 
-    .brand h1 { font-size: 1.25rem; letter-spacing: 0.5px; }
+    .brand h1 { font-size: 1.2rem; letter-spacing: 0.5px; }
     .brand span { color: #f5b942; }
 
     .header-actions {
@@ -518,9 +518,10 @@
   <header>
     <div class="brand">
       <div class="brand-badge">F1 GP</div>
-      <h1>New Year's <span>Marble Grand Prix</span></h1>
+      <h1>Jambotron's <span>New Years Marble Race 2026/7 (6/7)</span></h1>
     </div>
     <div class="header-actions">
+      <button class="btn-secondary btn-sm" id="btn-sound" onclick="toggleSound()">Sound: ON</button>
       <button class="btn-red btn-sm" onclick="openLightsOut()">Lights Out!</button>
       <button class="btn-danger btn-sm" onclick="resetTournament()">Reset All</button>
     </div>
@@ -702,7 +703,7 @@
     <!-- PODIUM VIEW -->
     <section id="view-podium" class="hidden">
       <div class="card" style="text-align:center;">
-        <div class="card-title" style="font-size:1.6rem;">New Year's Marble GP Podium</div>
+        <div class="card-title" style="font-size:1.5rem;">Jambotron's New Years Marble Race 2026/7 (6/7) Podium</div>
         <div class="subtitle" id="podium-subtitle">Official Final Standings</div>
 
         <div class="podium" id="podium-container"></div>
@@ -710,7 +711,7 @@
         <div id="rest-place-banner" style="margin-top:12px; color:#8f9bb3; font-weight:700;"></div>
 
         <div style="margin-top:22px;">
-          <button class="btn-primary" onclick="launchConfetti()" style="margin-right:8px;">Fire Confetti</button>
+          <button class="btn-primary" onclick="celebratePodium()" style="margin-right:8px;">Fanfare &amp; Confetti</button>
           <button class="btn-secondary" onclick="switchView(state.players.length >= 2 ? 'finals' : 'group')">Back</button>
         </div>
       </div>
@@ -737,7 +738,7 @@
     var MAX_PLAYERS = 6;
     var MAX_ROUNDS = 4;
     var FINAL_WINS_NEEDED = 2;
-    var STORAGE_KEY = 'marble_gp_2026_tv_v1';
+    var STORAGE_KEY = 'marble_gp_2026_tv_v2';
 
     var COLOR_OPTIONS = [
       { name: 'Red',    hex: '#e10600' },
@@ -765,6 +766,100 @@
       5: [10, 7, 5, 3, 1],
       6: [12, 9, 7, 5, 3, 1]
     };
+
+    // ===== WEB AUDIO SOUND ENGINE =====
+    var audioCtx = null;
+    var soundEnabled = true;
+
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!audioCtx) {
+        try { audioCtx = new Ctx(); } catch (e) { return null; }
+      }
+      if (audioCtx.state === 'suspended') {
+        try { audioCtx.resume(); } catch (e) {}
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type, volume, delay) {
+      var ctx = getAudioCtx();
+      if (!ctx) return;
+      var start = ctx.currentTime + (delay || 0);
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(volume || 0.14, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    function playClick() {
+      playTone(580, 0.06, 'triangle', 0.12, 0);
+    }
+
+    function playPickSound(orderPos) {
+      var notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0];
+      var f = notes[orderPos % notes.length];
+      playTone(f, 0.11, 'triangle', 0.15, 0);
+    }
+
+    function playSaveSound() {
+      playTone(523.25, 0.12, 'triangle', 0.15, 0);
+      playTone(659.25, 0.12, 'triangle', 0.15, 0.1);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.2);
+    }
+
+    function playLightBeep(step) {
+      // Classic F1 start-light rising beep
+      var freq = 440 + (step * 45);
+      playTone(freq, 0.22, 'square', 0.12, 0);
+    }
+
+    function playLightsOutGo() {
+      playTone(880, 0.45, 'sawtooth', 0.14, 0);
+      playTone(1174.66, 0.55, 'triangle', 0.16, 0.04);
+    }
+
+    function playFinalWinHit() {
+      playTone(392.0, 0.12, 'sawtooth', 0.12, 0);
+      playTone(523.25, 0.16, 'sawtooth', 0.13, 0.09);
+      playTone(659.25, 0.28, 'triangle', 0.16, 0.18);
+    }
+
+    function playFanfare() {
+      // Upbeat victory fanfare melody
+      var melody = [
+        [523.25, 0.14, 0.0],
+        [523.25, 0.14, 0.15],
+        [523.25, 0.14, 0.30],
+        [659.25, 0.32, 0.46],
+        [587.33, 0.14, 0.80],
+        [659.25, 0.14, 0.96],
+        [783.99, 0.55, 1.12]
+      ];
+      for (var i = 0; i < melody.length; i++) {
+        playTone(melody[i][0], melody[i][1], 'triangle', 0.18, melody[i][2]);
+        playTone(melody[i][0] / 2, melody[i][1], 'sine', 0.10, melody[i][2]);
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+      if (soundEnabled) playClick();
+    }
+
+    function celebratePodium() {
+      playFanfare();
+      launchConfetti();
+    }
 
     function clone(obj) {
       return JSON.parse(JSON.stringify(obj));
@@ -812,6 +907,7 @@
 
     function resetTournament() {
       if (!confirm('Reset all scores, rounds, and final results?')) return;
+      playClick();
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       state = {
         started: false,
@@ -837,7 +933,12 @@
       state.currentView = view;
       saveState();
       renderAll();
-      if (view === 'podium') launchConfetti();
+      if (view === 'podium') {
+        playFanfare();
+        launchConfetti();
+      } else {
+        playClick();
+      }
     }
 
     function syncSetupInputsToState() {
@@ -850,6 +951,7 @@
     }
 
     function setPlayerCount(targetCount) {
+      playClick();
       if (isNaN(targetCount)) targetCount = 4;
       targetCount = Math.max(MIN_PLAYERS, Math.min(MAX_PLAYERS, targetCount));
       syncSetupInputsToState();
@@ -893,6 +995,7 @@
 
     function removePlayerAt(idx) {
       if (state.players.length <= MIN_PLAYERS) return;
+      playClick();
       syncSetupInputsToState();
       state.players.splice(idx, 1);
       state.points = DEFAULT_POINTS[state.players.length].slice();
@@ -906,6 +1009,7 @@
     }
 
     function updatePlayerColor(idx, hex) {
+      playClick();
       state.players[idx].color = hex;
       var preview = document.getElementById('preview-marble-' + idx);
       if (preview) preview.style.background = hex;
@@ -930,6 +1034,7 @@
       state.started = true;
       state.currentView = 'group';
       saveState();
+      playSaveSound();
       renderAll();
     }
 
@@ -1033,16 +1138,19 @@
     function pickMarble(pid) {
       if (state.races.length >= MAX_ROUNDS) return;
       if (currentPick.indexOf(pid) !== -1 || currentPick.length >= state.players.length) return;
+      playPickSound(currentPick.length);
       currentPick.push(pid);
       renderGroupEntry();
     }
 
     function undoLastPick() {
+      playClick();
       currentPick.pop();
       renderGroupEntry();
     }
 
     function clearCurrentPick() {
+      playClick();
       currentPick = [];
       renderGroupEntry();
     }
@@ -1055,11 +1163,13 @@
       currentPick = [];
       currentRunoffPick = [];
       saveState();
+      playSaveSound();
       renderGroup();
     }
 
     function deleteRace(index) {
       if (!confirm('Delete Round #' + (index + 1) + '?')) return;
+      playClick();
       state.races.splice(index, 1);
       state.runoffOrder = [];
       currentRunoffPick = [];
@@ -1069,16 +1179,19 @@
 
     function pickRunoffMarble(pid, maxLen) {
       if (currentRunoffPick.indexOf(pid) !== -1 || currentRunoffPick.length >= maxLen) return;
+      playPickSound(currentRunoffPick.length);
       currentRunoffPick.push(pid);
       renderGroupEntry();
     }
 
     function undoRunoffPick() {
+      playClick();
       currentRunoffPick.pop();
       renderGroupEntry();
     }
 
     function clearRunoffPick() {
+      playClick();
       currentRunoffPick = [];
       renderGroupEntry();
     }
@@ -1090,11 +1203,13 @@
       state.runoffOrder = currentRunoffPick.slice();
       currentRunoffPick = [];
       saveState();
+      playSaveSound();
       renderGroup();
     }
 
     function resetRunoff() {
       if (!confirm('Clear the sudden-death runoff result and re-run it?')) return;
+      playClick();
       state.runoffOrder = [];
       currentRunoffPick = [];
       state.finalHeats = [];
@@ -1115,18 +1230,18 @@
       renderFinals();
 
       if (countFinalWins(pid) >= FINAL_WINS_NEEDED) {
+        playFanfare();
         setTimeout(launchConfetti, 150);
+      } else {
+        playFinalWinHit();
       }
     }
 
     function undoFinalHeat() {
+      playClick();
       state.finalHeats.pop();
       saveState();
       renderFinals();
-    }
-
-    function hasClass(el, cls) {
-      return el.className.indexOf(cls) !== -1;
     }
 
     function toggleHidden(id, hide) {
@@ -1488,6 +1603,7 @@
     }
 
     function openLightsOut() {
+      playClick();
       clearLightsTimers();
       setLights(0);
       document.getElementById('lights-status').textContent = 'READY?';
@@ -1496,6 +1612,7 @@
     }
 
     function closeLightsOut() {
+      playClick();
       clearLightsTimers();
       document.getElementById('lights-overlay').classList.remove('show');
     }
@@ -1526,6 +1643,7 @@
         (function(step) {
           lightsTimers.push(setTimeout(function() {
             setLights(step);
+            playLightBeep(step);
             status.textContent = step < 5 ? '- - -' : 'HOLD...';
           }, step * 800));
         })(i);
@@ -1534,6 +1652,7 @@
       var randomDelay = 5 * 800 + 700 + Math.random() * 1400;
       lightsTimers.push(setTimeout(function() {
         setLights(0);
+        playLightsOutGo();
         status.textContent = 'LIGHTS OUT & AWAY WE GO!';
         status.style.color = '#4ade80';
       }, randomDelay));
