@@ -110,6 +110,11 @@
       color: #f3f5fa;
       border: 1px solid #2a3347;
     }
+    .btn-music-on {
+      background: rgba(34, 197, 94, 0.2);
+      color: #4ade80;
+      border: 1px solid #22c55e;
+    }
     .btn-danger {
       background: rgba(239, 68, 68, 0.18);
       color: #ff7b7b;
@@ -521,7 +526,8 @@
       <h1>Jambotron's <span>New Years Marble Race 2026/7 (6/7)</span></h1>
     </div>
     <div class="header-actions">
-      <button class="btn-secondary btn-sm" id="btn-sound" onclick="toggleSound()">Sound: ON</button>
+      <button class="btn-secondary btn-sm" id="btn-music" onclick="toggleMusic()">Music: OFF</button>
+      <button class="btn-secondary btn-sm" id="btn-sound" onclick="toggleSound()">SFX: ON</button>
       <button class="btn-red btn-sm" onclick="openLightsOut()">Lights Out!</button>
       <button class="btn-danger btn-sm" onclick="resetTournament()">Reset All</button>
     </div>
@@ -738,7 +744,7 @@
     var MAX_PLAYERS = 6;
     var MAX_ROUNDS = 4;
     var FINAL_WINS_NEEDED = 2;
-    var STORAGE_KEY = 'marble_gp_2026_tv_v2';
+    var STORAGE_KEY = 'marble_gp_2026_tv_v3';
 
     var COLOR_OPTIONS = [
       { name: 'Red',    hex: '#e10600' },
@@ -767,12 +773,14 @@
       6: [12, 9, 7, 5, 3, 1]
     };
 
-    // ===== WEB AUDIO SOUND ENGINE =====
+    // ===== WEB AUDIO SOUND + LOOPING SYNTH ENGINE =====
     var audioCtx = null;
     var soundEnabled = true;
+    var musicEnabled = false;
+    var musicTimer = null;
+    var musicStep = 0;
 
-    function getAudioCtx() {
-      if (!soundEnabled) return null;
+    function ensureAudioCtx() {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
       if (!audioCtx) {
@@ -784,8 +792,13 @@
       return audioCtx;
     }
 
-    function playTone(freq, duration, type, volume, delay) {
-      var ctx = getAudioCtx();
+    function getAudioCtx() {
+      if (!soundEnabled) return null;
+      return ensureAudioCtx();
+    }
+
+    function playTone(freq, duration, type, volume, delay, forceMusic) {
+      var ctx = forceMusic ? ensureAudioCtx() : getAudioCtx();
       if (!ctx) return;
       var start = ctx.currentTime + (delay || 0);
       var osc = ctx.createOscillator();
@@ -800,41 +813,146 @@
       osc.stop(start + duration + 0.02);
     }
 
+    function playKick(volume) {
+      var ctx = ensureAudioCtx();
+      if (!ctx) return;
+      var t = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(140, t);
+      osc.frequency.exponentialRampToValueAtTime(38, t + 0.12);
+      gain.gain.setValueAtTime(volume || 0.16, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.15);
+    }
+
+    function playNoiseHat(volume, duration) {
+      var ctx = ensureAudioCtx();
+      if (!ctx) return;
+      var bufferSize = Math.floor(ctx.sampleRate * (duration || 0.04));
+      var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      var noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      var filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = 6000;
+
+      var gain = ctx.createGain();
+      var t = ctx.currentTime;
+      gain.gain.setValueAtTime(volume || 0.025, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + (duration || 0.04));
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start(t);
+      noise.stop(t + (duration || 0.04) + 0.01);
+    }
+
+    // Two looping synthwave progressions (A minor -> F -> C -> G)
+    var BASS_CHILL = [
+      110.00, 110.00, 110.00, 110.00, 110.00, 110.00, 110.00, 110.00,
+       87.31,  87.31,  87.31,  87.31,  87.31,  87.31,  87.31,  87.31,
+      130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81, 130.81,
+       98.00,  98.00,  98.00,  98.00,  98.00,  98.00,  98.00,  98.00
+    ];
+
+    var ARP_CHILL = [
+      440.00, 523.25, 659.25, 523.25, 440.00, 523.25, 659.25, 783.99,
+      349.23, 440.00, 523.25, 440.00, 349.23, 440.00, 523.25, 659.25,
+      523.25, 659.25, 783.99, 659.25, 523.25, 659.25, 783.99, 880.00,
+      392.00, 493.88, 587.33, 493.88, 392.00, 493.88, 587.33, 659.25
+    ];
+
+    function runMusicTick() {
+      if (!musicEnabled) return;
+      var isFinal = (state.currentView === 'finals');
+      var step = musicStep % 32;
+      var bassFreq = BASS_CHILL[step];
+      var arpFreq = ARP_CHILL[step];
+
+      // Driving synthwave bass
+      playTone(bassFreq, isFinal ? 0.14 : 0.18, 'sawtooth', isFinal ? 0.055 : 0.042, 0, true);
+
+      // Kick drum (every 4 steps in chill, every 2 steps in final)
+      if (isFinal ? (step % 2 === 0) : (step % 4 === 0)) {
+        playKick(isFinal ? 0.13 : 0.09);
+      }
+
+      // Soft hi-hat groove
+      if (step % 2 === 1) {
+        playNoiseHat(isFinal ? 0.024 : 0.014, 0.035);
+      }
+
+      // Arpeggio lead
+      playTone(arpFreq, isFinal ? 0.11 : 0.15, 'triangle', isFinal ? 0.045 : 0.032, 0, true);
+
+      musicStep++;
+      // 116 BPM chill (~258ms/8th), 132 BPM final (~227ms/8th)
+      var nextMs = isFinal ? 227 : 258;
+      musicTimer = setTimeout(runMusicTick, nextMs);
+    }
+
+    function toggleMusic() {
+      musicEnabled = !musicEnabled;
+      var btn = document.getElementById('btn-music');
+      if (musicEnabled) {
+        btn.textContent = 'Music: ON';
+        btn.className = 'btn-music-on btn-sm';
+        ensureAudioCtx();
+        if (musicTimer) clearTimeout(musicTimer);
+        musicStep = 0;
+        runMusicTick();
+      } else {
+        btn.textContent = 'Music: OFF';
+        btn.className = 'btn-secondary btn-sm';
+        if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+      }
+    }
+
+    // ===== SFX =====
     function playClick() {
-      playTone(580, 0.06, 'triangle', 0.12, 0);
+      playTone(580, 0.06, 'triangle', 0.12, 0, false);
     }
 
     function playPickSound(orderPos) {
       var notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0];
       var f = notes[orderPos % notes.length];
-      playTone(f, 0.11, 'triangle', 0.15, 0);
+      playTone(f, 0.11, 'triangle', 0.15, 0, false);
     }
 
     function playSaveSound() {
-      playTone(523.25, 0.12, 'triangle', 0.15, 0);
-      playTone(659.25, 0.12, 'triangle', 0.15, 0.1);
-      playTone(783.99, 0.22, 'triangle', 0.18, 0.2);
+      playTone(523.25, 0.12, 'triangle', 0.15, 0, false);
+      playTone(659.25, 0.12, 'triangle', 0.15, 0.1, false);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.2, false);
     }
 
     function playLightBeep(step) {
-      // Classic F1 start-light rising beep
       var freq = 440 + (step * 45);
-      playTone(freq, 0.22, 'square', 0.12, 0);
+      playTone(freq, 0.22, 'square', 0.12, 0, false);
     }
 
     function playLightsOutGo() {
-      playTone(880, 0.45, 'sawtooth', 0.14, 0);
-      playTone(1174.66, 0.55, 'triangle', 0.16, 0.04);
+      playTone(880, 0.45, 'sawtooth', 0.14, 0, false);
+      playTone(1174.66, 0.55, 'triangle', 0.16, 0.04, false);
     }
 
     function playFinalWinHit() {
-      playTone(392.0, 0.12, 'sawtooth', 0.12, 0);
-      playTone(523.25, 0.16, 'sawtooth', 0.13, 0.09);
-      playTone(659.25, 0.28, 'triangle', 0.16, 0.18);
+      playTone(392.0, 0.12, 'sawtooth', 0.12, 0, false);
+      playTone(523.25, 0.16, 'sawtooth', 0.13, 0.09, false);
+      playTone(659.25, 0.28, 'triangle', 0.16, 0.18, false);
     }
 
     function playFanfare() {
-      // Upbeat victory fanfare melody
       var melody = [
         [523.25, 0.14, 0.0],
         [523.25, 0.14, 0.15],
@@ -845,14 +963,14 @@
         [783.99, 0.55, 1.12]
       ];
       for (var i = 0; i < melody.length; i++) {
-        playTone(melody[i][0], melody[i][1], 'triangle', 0.18, melody[i][2]);
-        playTone(melody[i][0] / 2, melody[i][1], 'sine', 0.10, melody[i][2]);
+        playTone(melody[i][0], melody[i][1], 'triangle', 0.18, melody[i][2], false);
+        playTone(melody[i][0] / 2, melody[i][1], 'sine', 0.10, melody[i][2], false);
       }
     }
 
     function toggleSound() {
       soundEnabled = !soundEnabled;
-      document.getElementById('btn-sound').textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+      document.getElementById('btn-sound').textContent = soundEnabled ? 'SFX: ON' : 'SFX: OFF';
       if (soundEnabled) playClick();
     }
 
